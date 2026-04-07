@@ -13,12 +13,14 @@ class WikipediaTools(Toolkit):
         self,
         knowledge: Optional[Knowledge] = None,
         auto_suggest: bool = True,
+        max_disambiguation_options: int = 10,
         all: bool = False,
         **kwargs,
     ):
         tools = []
 
         self.auto_suggest = auto_suggest
+        self.max_disambiguation_options = max_disambiguation_options
         self.knowledge: Optional[Knowledge] = knowledge
         if self.knowledge is not None and isinstance(self.knowledge, Knowledge):
             tools.append(self.search_wikipedia_and_update_knowledge_base)
@@ -67,7 +69,7 @@ class WikipediaTools(Toolkit):
             content = wikipedia.summary(query, auto_suggest=self.auto_suggest)
             return json.dumps(Document(name=query, content=content).to_dict())
         except DisambiguationError as e:
-            return json.dumps({"disambiguation": query, "options": e.options[:10]})
+            return json.dumps({"disambiguation": query, "options": e.options[: self.max_disambiguation_options]})
         except PageError:
             return json.dumps({"error": "page_not_found", "query": query})
         except Exception as e:

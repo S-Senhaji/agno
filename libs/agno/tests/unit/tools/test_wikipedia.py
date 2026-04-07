@@ -89,3 +89,21 @@ def test_search_generic_exception():
         result = tools.search_wikipedia("Test")
         data = json.loads(result)
         assert "network down" in data["error"]
+
+
+def test_max_disambiguation_options_default():
+    tools = WikipediaTools()
+    assert tools.max_disambiguation_options == 10
+
+
+def test_max_disambiguation_options_custom():
+    many_options = [f"Option {i}" for i in range(30)]
+    tools = WikipediaTools(max_disambiguation_options=5)
+    with patch.object(
+        _mock_wiki,
+        "summary",
+        side_effect=_FakeDisambiguationError("Mercury", many_options),
+    ):
+        result = tools.search_wikipedia("Mercury")
+        data = json.loads(result)
+        assert len(data["options"]) == 5
